@@ -1,4 +1,11 @@
-"""Full-year coherent test seed for LUK54 (Oct 2025 -> Sep 2026). Re-runnable: wipes transactional tables first."""
+"""Full-year coherent test seed for LUK54 (Oct 2025 -> Sep 2026). Re-runnable: wipes transactional tables first.
+
+Set SUPABASE_DB_URL before running, for example:
+  export SUPABASE_DB_URL='postgresql://postgres.<ref>:<password>@aws-1-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=require'
+
+Never commit real database credentials. See supabase/README.md.
+"""
+import os
 import psycopg2, random, datetime
 
 random.seed(42)
@@ -6,8 +13,11 @@ START = datetime.date(2025, 10, 1)
 TODAY = datetime.date(2026, 9, 30)
 DAYS = [(START + datetime.timedelta(days=i)) for i in range((TODAY - START).days + 1)]
 
-c = psycopg2.connect(host='aws-1-eu-west-1.pooler.supabase.com', port=6543, dbname='postgres',
-                     user='postgres.ldftfxpdpkgtoyvfnnex', password='@RMUSANA2026', sslmode='require', connect_timeout=20)
+db_url = os.environ.get('SUPABASE_DB_URL')
+if not db_url:
+    raise SystemExit('SUPABASE_DB_URL is not set. See supabase/README.md.')
+
+c = psycopg2.connect(db_url, connect_timeout=20)
 c.autocommit = True
 cur = c.cursor()
 
