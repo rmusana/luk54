@@ -6,6 +6,7 @@ import { formatDate, formatNumber, todayEAT } from '../../lib/format.js';
 import { canWrite } from '../../lib/finance.js';
 import { Badge, DataTable, EmptyState, Field, Modal, useConfirm, useToast } from '../../components/ui.jsx';
 import { Icon } from '../../components/shell.jsx';
+import { ProductionReport } from './ProductionReport.jsx';
 
 Chart.register(...registerables);
 
@@ -222,6 +223,7 @@ export function ProductionTrackingSec({ role, setActions }) {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [setupError, setSetupError] = useState('');
+  const [view, setView] = useState('daily');
   const [selectedBlock, setSelectedBlock] = useState('all');
   const [readingPage, setReadingPage] = useState(1);
   const [sparkRange, setSparkRange] = useState(30);
@@ -265,7 +267,7 @@ export function ProductionTrackingSec({ role, setActions }) {
   }, [setActions]);
 
   useEffect(() => {
-    if (!writable || setupError) {
+    if (!writable || setupError || view === 'report') {
       setActions(null);
       return;
     }
@@ -285,7 +287,7 @@ export function ProductionTrackingSec({ role, setActions }) {
         </button>
       </>
     );
-  }, [writable, setupError, blocks.length, setActions]);
+  }, [writable, setupError, blocks.length, setActions, view]);
 
   const colorByBlock = useMemo(() => buildColorMap(blocks), [blocks]);
 
@@ -520,7 +522,7 @@ export function ProductionTrackingSec({ role, setActions }) {
         chartInstance.current = null;
       }
     };
-  }, [loading, setupError, chartHasData, activeBlock, blocks, entries, seriesByBlock, colorByBlock]);
+  }, [loading, setupError, chartHasData, activeBlock, blocks, entries, seriesByBlock, colorByBlock, view]);
 
   useEffect(() => {
     if (mixChartInstance.current) {
@@ -611,7 +613,7 @@ export function ProductionTrackingSec({ role, setActions }) {
         mixChartInstance.current = null;
       }
     };
-  }, [loading, setupError, mixHasData, blocks, seriesByBlock, colorByBlock]);
+  }, [loading, setupError, mixHasData, blocks, seriesByBlock, colorByBlock, view]);
 
   async function handleDeleteEntry(row) {
     const ok = await confirm({
@@ -712,8 +714,54 @@ export function ProductionTrackingSec({ role, setActions }) {
     );
   }
 
+  const viewSwitch = (
+    <div className="report-view-switch" role="tablist" aria-label="Production view">
+      <button
+        type="button"
+        role="tab"
+        aria-selected={view === 'daily'}
+        className={'report-view-btn' + (view === 'daily' ? ' active' : '')}
+        onClick={() => setView('daily')}
+      >
+        <span className="report-view-icon">{Icon.activity}</span>
+        <span>
+          <strong>Daily tracking</strong>
+          <small>Readings, trends and block performance</small>
+        </span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={view === 'report'}
+        className={'report-view-btn' + (view === 'report' ? ' active' : '')}
+        onClick={() => setView('report')}
+      >
+        <span className="report-view-icon">{Icon.reports}</span>
+        <span>
+          <strong>Monthly report</strong>
+          <small>Executive summary, charts and exports</small>
+        </span>
+      </button>
+    </div>
+  );
+
+  if (view === 'report') {
+    return (
+      <>
+        {viewSwitch}
+        <ProductionReport
+          blocks={blocks}
+          entries={entries}
+          role={role}
+          colorByBlock={colorByBlock}
+        />
+      </>
+    );
+  }
+
   return (
     <>
+      {viewSwitch}
       <div className="growth-hero card">
         <div className="growth-hero-main">
           <div className="growth-hero-icon">{Icon.growth}</div>
